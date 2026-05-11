@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audio Reverse Challenge Pro</title>
+    <style>
+        /* Reset and basic styling */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        /* App container imitating a mobile screen */
+        .app-container {
+            width: 100%;
+            max-width: 400px;
+            height: 95vh;
+            background-color: #2c2c2c;
+            display: flex;
+            flex-direction: column;
+            border-radius: 30px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            border: 4px solid #78b1d9;
+        }
+
+        /* Header and Nav */
+        .header {
+            background-color: #78b1d9;
+            color: white;
+            text-align: center;
+            padding: 20px 10px;
+            font-size: 20px;
+            font-weight: bold;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        /* Main interaction buttons */
+        .btn {
+            width: 100%;
+            height: 150px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border: none;
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn:active:not(:disabled) {
+            opacity: 0.8;
+        }
+
+        .btn-red { background-color: #c93c38; }
+        .btn-green { background-color: #5a9c3a; }
+        .btn-blue { background-color: #397e9f; }
+
+        /* Icons styling */
+        .icon-container {
+            margin-bottom: 15px;
+            height: 40px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .dots {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .dot {
+            width: 12px;
+            height: 12px;
+            background-color: white;
+            border-radius: 50%;
+        }
+        .dot.large {
+            width: 18px;
+            height: 18px;
+        }
+
+        .play-icon {
+            width: 0; height: 0; 
+            border-top: 15px solid transparent;
+            border-bottom: 15px solid transparent;
+            border-left: 25px solid #e2f0d9;
+        }
+
+        .reverse-icon {
+            width: 0; height: 0; 
+            border-top: 15px solid transparent;
+            border-bottom: 15px solid transparent;
+            border-right: 25px solid #d9eaf0;
+        }
+
+        /* Control Panel */
+        .control-panel {
+            padding: 20px;
+            color: white;
+            background-color: #333;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            flex-grow: 1;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .control-group label {
+            font-size: 14px;
+            color: #78b1d9;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        input[type="range"] {
+            width: 100%;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .small-btn {
+            flex: 1;
+            padding: 10px;
+            background-color: #555;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .small-btn:hover { background-color: #666; }
+        
+        input[type="file"] {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <div class="header">Record & Edit Audio</div>
+
+        <button id="btnRecord" class="btn btn-red">
+            <div class="icon-container">
+                <div class="dots">
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                    <div class="dot large"></div>
+                </div>
+            </div>
+            <span id="recordText">Start Recording</span>
+        </button>
+
+        <button id="btnPlay" class="btn btn-green" disabled>
+            <div class="icon-container"><div class="play-icon"></div></div>
+            <span>Play Recorded</span>
+        </button>
+
+        <button id="btnReverse" class="btn btn-blue" disabled>
+            <div class="icon-container"><div class="reverse-icon"></div></div>
+            <span>Play Reverse</span>
+        </button>
+
+        <div class="control-panel">
+            <div class="control-group">
+                <label>
+                    <span>Playback Rate</span>
+                    <span id="rateLabel">x1.0</span>
+                </label>
+                <input type="range" id="rateSlider" min="0.5" max="2.0" step="0.1" value="1.0">
+            </div>
+
+            <div class="control-group">
+                <label>
+                    <span>Pitch (Semitones)</span>
+                    <span id="pitchLabel">0</span>
+                </label>
+                <input type="range" id="pitchSlider" min="-24" max="24" step="1" value="0">
+            </div>
+
+            <div class="action-buttons">
+                <input type="file" id="fileInput" accept="audio/wav, audio/mp3, audio/mp4, audio/x-m4a, audio/aiff, audio/x-caf, audio/flac, audio/*">
+                <button class="small-btn" onclick="document.getElementById('fileInput').click()">Import File</button>
+                <button class="small-btn" id="btnExport" disabled>Save to Files</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const btnRecord = document.getElementById('btnRecord');
+        const btnPlay = document.getElementById('btnPlay');
+        const btnReverse = document.getElementById('btnReverse');
+        const recordText = document.getElementById('recordText');
+        
+        const rateSlider = document.getElementById('rateSlider');
+        const rateLabel = document.getElementById('rateLabel');
+        const pitchSlider = document.getElementById('pitchSlider');
+        const pitchLabel = document.getElementById('pitchLabel');
+        
+        const fileInput = document.getElementById('fileInput');
+        const btnExport = document.getElementById('btnExport');
+
+        // Audio state variables
+        let audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        let mediaRecorder;
+        let audioChunks = [];
+        let currentAudioBuffer = null; // Decoded audio data
+        let currentRawBlob = null;     // Raw file/recording for export
+        let isRecording = false;
+        let activeSourceNode = null;   // Track current playing audio
+
+        // Update Slider Labels
+        rateSlider.addEventListener('input', (e) => rateLabel.innerText = `x${e.target.value}`);
+        pitchSlider.addEventListener('input', (e) => pitchLabel.innerText = e.target.value);
+
+        // Core function: Load and decode audio blob/file
+        async function loadAudioData(blob) {
+            currentRawBlob = blob;
+            try {
+                const arrayBuffer = await blob.arrayBuffer();
+                currentAudioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+                
+                // Enable playback & export buttons
+                btnPlay.disabled = false;
+                btnReverse.disabled = false;
+                btnExport.disabled = false;
+            } catch (err) {
+                console.error("Error decoding audio file.", err);
+                alert("Unsupported audio format or corrupted file.");
+            }
+        }
+
+        // 1. Recording Logic
+        async function setupRecording() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+
+                mediaRecorder.ondataavailable = (event) => {
+                    if (event.data.size > 0) audioChunks.push(event.data);
+                };
+
+                mediaRecorder.onstop = async () => {
+                    const blob = new Blob(audioChunks, { type: 'audio/webm' }); // WebM is typical for web recording
+                    audioChunks = [];
+                    await loadAudioData(blob);
+                };
+            } catch (err) {
+                alert("Microphone access is required to record audio.");
+            }
+        }
+
+        btnRecord.addEventListener('click', async () => {
+            if (!mediaRecorder) await setupRecording();
+            if (!mediaRecorder) return;
+
+            if (!isRecording) {
+                audioChunks = [];
+                mediaRecorder.start();
+                isRecording = true;
+                recordText.innerText = "Stop Recording";
+                
+                // Stop current playback if running
+                if (activeSourceNode) activeSourceNode.stop();
+                btnPlay.disabled = true;
+                btnReverse.disabled = true;
+            } else {
+                mediaRecorder.stop();
+                isRecording = false;
+                recordText.innerText = "Start Recording";
+            }
+        });
+
+        // 2. Playback Logic (Handles both Forward and Reverse)
+        function playAudio(isReverse) {
+            if (!currentAudioBuffer) return;
+            
+            // Resume AudioContext if suspended (browser auto-play policy)
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            
+            // Stop previously playing audio
+            if (activeSourceNode) activeSourceNode.stop();
+
+            const source = audioCtx.createBufferSource();
+            let bufferToPlay = currentAudioBuffer;
+
+            // If reverse, we must clone and reverse the channel data manually
+            if (isReverse) {
+                bufferToPlay = audioCtx.createBuffer(
+                    currentAudioBuffer.numberOfChannels,
+                    currentAudioBuffer.length,
+                    currentAudioBuffer.sampleRate
+                );
+
+                for (let i = 0; i < currentAudioBuffer.numberOfChannels; i++) {
+                    const channelData = currentAudioBuffer.getChannelData(i);
+                    const reversedData = new Float32Array(channelData);
+                    reversedData.reverse();
+                    bufferToPlay.copyToChannel(reversedData, i);
+                }
+            }
+
+            source.buffer = bufferToPlay;
+
+            // Apply Settings
+            source.playbackRate.value = parseFloat(rateSlider.value);
+            
+            // Detune handles pitch. 1 semitone = 100 cents.
+            // Note: Native Web Audio API detune also affects duration slightly.
+            source.detune.value = parseInt(pitchSlider.value) * 100;
+
+            source.connect(audioCtx.destination);
+            source.start(0);
+            activeSourceNode = source;
+        }
+
+        btnPlay.addEventListener('click', () => playAudio(false));
+        btnReverse.addEventListener('click', () => playAudio(true));
+
+        // 3. File Import Logic
+        fileInput.addEventListener('change', async (event) => {
+            const file = event.target.files[0];
+            if (file) {
+                if (activeSourceNode) activeSourceNode.stop();
+                await loadAudioData(file);
+            }
+            // Reset input so the same file can be selected again if needed
+            event.target.value = ''; 
+        });
+
+        // 4. File Export (Save to Files) Logic
+        btnExport.addEventListener('click', () => {
+            if (!currentRawBlob) return;
+            
+            const url = URL.createObjectURL(currentRawBlob);
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            a.href = url;
+            // Generate a filename based on current time
+            a.download = `Audio_${new Date().getTime()}.${currentRawBlob.type.split('/')[1] || 'wav'}`;
+            
+            document.body.appendChild(a);
+            a.click();
+            
+            // Cleanup
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+        });
+    </script>
+</body>
+</html>
